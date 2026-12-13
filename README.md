@@ -1,142 +1,207 @@
-# REFLECT — Fashion E-Commerce Frontend
+﻿# Reflect Fashion / Nykaa-style E-commerce
 
-A complete, production-style storefront built with **Next.js 14 (App Router)**, **TypeScript**, **Tailwind CSS** and **Zustand**. The information architecture mirrors a large multi-category fashion retailer (category → subcategory → PLP → PDP), while the visual identity is a strict monochrome system called **REFLECT**.
+Full-stack e-commerce app with a Next.js storefront, a standalone Next.js admin panel, and an Express + MongoDB backend.
 
-Everything runs client-side on local mock data. There is no backend, no database and no payment gateway.
+## Architecture
 
----
+```
+nykaa-e-comm/
+  backend/             # Express API (port 5000)
+    src/
+      app.js           # Express app + CORS + route mounting
+      server.js        # Server bootstrap
+      config/          # DB + roles config
+      controllers/     # Route handlers
+      middleware/      # auth/admin/rbac/error/validate
+      models/          # Mongoose models
+      routes/          # API routes (/api/v1/...)
+      seeds/seed.js    # Seed script
+      utils/           # token, audit, csv, mailer, etc.
+    .env
+    .env.example
+  frontend/            # Next.js 14 storefront (port 3000)
+    app/               # Storefront routes (no admin code)
+    components/        # Storefront UI components
+    lib/               # API client, services, format
+    store/             # Zustand stores (customer auth, cart, etc.)
+    types/             # Shared TS types
+  admin/               # Next.js 14 admin panel (port 3001)
+    app/
+      login/           # Admin login at /login
+      (panel)/         # Protected admin routes at /, /orders, /products, etc.
+        layout.tsx     # AdminShell wrapper
+        page.tsx       # Dashboard at /
+        orders/page.tsx
+        products/page.tsx
+        categories/page.tsx
+        brands/page.tsx
+        customers/page.tsx
+        coupons/page.tsx
+        inventory/page.tsx
+        returns/page.tsx
+        banners/page.tsx
+        reviews/page.tsx
+        reports/page.tsx
+        settings/page.tsx
+        roles/page.tsx
+    components/        # Admin UI components (AdminShell, ui, Button, Input, etc.)
+    lib/               # api.ts, format.ts, adminApi.ts
+    store/             # useAdminAuth.ts, useToast.ts
+    types/             # index.ts
+    .env.local
+    .env.example
+  package.json         # Workspace scripts
+  README.md
+```
 
-## Quick start
+## Ports
 
+| Service | URL |
+|---------|-----|
+| Storefront | http://localhost:3000 |
+| Admin Panel | http://localhost:3001 |
+| Backend API | http://localhost:5000 |
+| Health Check | http://localhost:5000/health |
+
+## Tech Stack
+
+- **Frontend:** Next.js 14 (App Router), React 18, TypeScript, Tailwind CSS, Zustand
+- **Admin:** Next.js 14 (App Router), React 18, TypeScript, Tailwind CSS, Zustand (standalone app)
+- **Backend:** Node.js, Express, MongoDB, Mongoose, JWT (httpOnly cookies), bcrypt, Joi
+- **Auth:** Customer auth + Admin auth (JWT + role-based permissions)
+
+## Setup
+
+### 1) Prerequisites
+- Node.js 18+ (Node 20+ recommended)
+- MongoDB running locally (or a MongoDB Atlas URI)
+
+### 2) Install
 ```bash
+cd nykaa-e-comm
 npm install
-npm run dev      # http://localhost:3000
 ```
+
+### 3) Configure environment
+```bash
+copy backend\.env.example backend\.env
+copy admin\.env.example admin\.env.local
+```
+Edit `backend/.env` (set a real `JWT_SECRET`; keep `MONGODB_URI` pointing to your MongoDB).
+
+### 4) Seed sample data + admin
+```bash
+npm run seed
+```
+This creates sample categories/brands/products/coupons and admin users from `.env`:
+
+| Role | Email | Password |
+|------|-------|----------|
+| Super Admin | `admin@nykaa.com` | `Admin@12345` |
+| Admin | `manager@reflect.com` | `admin123` |
+| Manager | `ops@reflect.com` | `admin123` |
+| Support | `support@reflect.com` | `admin123` |
+| Content | `content@reflect.com` | `admin123` |
+
+Sample customer for order-flow testing:
+| Email | Password |
+|-------|----------|
+| `aarav.mehta@example.com` | `Customer@123` |
+
+### 5) Run all three services
+```bash
+npm run dev
+```
+- Storefront: http://localhost:3000
+- Admin panel: http://localhost:3001/login
+- Backend API: http://localhost:5000
+
+Run separately if needed:
+```bash
+npm run dev:backend   # port 5000
+npm run dev:frontend  # port 3000
+npm run dev:admin     # port 3001
+```
+
+## Admin Panel Modules
+
+- **Login** — JWT + role-based access at `/login`
+- **Dashboard** — orders/revenue/customers/pending/low stock, 7-day sales chart, recent orders, auto-refresh 15s
+- **Orders** — search/filter/pagination, order detail, status update, print invoice, CSV export, auto-refresh 15s
+- **Products** — create/edit/delete, pricing/stock/images/category/brand
+- **Categories & Brands** — CRUD
+- **Customers** — list, detail/order history, block/unblock
+- **Coupons** — CRUD, percent/flat, min order, expiry, usage limit
+- **Inventory** — stock update, low-stock alerts; stock auto-reduces on order placement
+- **Returns/Refunds** — status/refund actions
+- **Banners/CMS** — CRUD
+- **Reviews** — approve/reject/delete
+- **Reports** — sales/product/customer summaries + CSV export
+- **Settings** — store/shipping/tax/address
+- **Roles** — admin account management (backend RBAC enforced)
+
+## Order Flow (Website → Admin)
+
+1. Customer places order from checkout (`/checkout`) → `POST /api/v1/orders`
+2. Backend validates cart/items/address, creates order in MongoDB, decrements inventory/product stock, clears cart
+3. Order appears in Admin > Orders and Dashboard (auto-refresh every 15s + manual Refresh)
+4. Admin updates status; change persists and stock is adjusted on cancel
+
+## Useful Scripts
 
 ```bash
-npm run build    # production build (398 static pages)
-npm start        # serve the production build
-npm run lint     # eslint
-npx tsc --noEmit # type check
+npm run dev         # frontend + backend + admin (concurrently)
+npm run dev:backend # backend only
+npm run dev:frontend # frontend only
+npm run dev:admin   # admin only
+npm run seed        # seed DB
+npm run build       # build frontend + admin
+npm run typecheck   # TypeScript check for frontend + admin
+npm run lint        # lint frontend + backend
 ```
 
----
+## Files Created, Moved, or Deleted
 
-## Design system
+### Created (admin workspace)
+- `admin/package.json`, `admin/next.config.js`, `admin/tsconfig.json`, `admin/tailwind.config.js`, `admin/postcss.config.js`
+- `admin/.env.example`, `admin/.env.local`
+- `admin/app/globals.css`, `admin/app/layout.tsx`, `admin/app/page.tsx`
+- `admin/app/login/page.tsx`
+- `admin/app/(panel)/layout.tsx`, `admin/app/(panel)/page.tsx`
+- `admin/app/(panel)/orders/page.tsx`, `admin/app/(panel)/products/page.tsx`
+- `admin/app/(panel)/categories/page.tsx`, `admin/app/(panel)/brands/page.tsx`
+- `admin/app/(panel)/customers/page.tsx`, `admin/app/(panel)/coupons/page.tsx`
+- `admin/app/(panel)/inventory/page.tsx`, `admin/app/(panel)/returns/page.tsx`
+- `admin/app/(panel)/banners/page.tsx`, `admin/app/(panel)/reviews/page.tsx`
+- `admin/app/(panel)/reports/page.tsx`, `admin/app/(panel)/settings/page.tsx`
+- `admin/app/(panel)/roles/page.tsx`
+- `admin/components/ui/Button.tsx`, `admin/components/ui/Input.tsx`, `admin/components/ui/Label.tsx`
+- `admin/components/ui/Toaster.tsx`
+- `admin/components/admin/AdminShell.tsx`, `admin/components/admin/ui.tsx`
+- `admin/lib/api.ts`, `admin/lib/format.ts`, `admin/lib/adminApi.ts`
+- `admin/store/useAdminAuth.ts`, `admin/store/useToast.ts`
+- `admin/types/index.ts`
 
-| Token | Value | Usage |
-| --- | --- | --- |
-| `ink` | `#111111` | Text, primary buttons, dark sections |
-| `paper` | `#FFFFFF` | Page background, inverse buttons |
-| `mist` | `#F1F1F1` | Card fills, skeletons, soft panels |
-| `line` | `#D9D9D9` | Borders, dividers |
-| `muted` | `#6B6B6B` | Secondary copy |
+### Moved (from frontend/ to admin/)
+- All admin pages from `frontend/app/admin/` → `admin/app/` (routes changed from `/admin/*` to root `/*`)
+- `frontend/components/admin/AdminShell.tsx` → `admin/components/admin/AdminShell.tsx`
+- `frontend/components/admin/ui.tsx` → `admin/components/admin/ui.tsx`
+- `frontend/lib/adminApi.ts` → `admin/lib/adminApi.ts`
+- `frontend/store/useAdminAuth.ts` → `admin/store/useAdminAuth.ts`
 
-- **Display type:** Anton and Bebas Neue (uppercase, tight leading) for headings
-- **Body type:** Inter for copy, labels and UI
-- **Shape:** 8–16px radii on cards, small radii on buttons; buttons are boxy, uppercase and letter-spaced
-- **Motion:** Framer Motion fades and a CSS marquee loop, all `ease-snap`, no bounce
-- **Breakpoints:** 375 (`xs`) → 768 (`md`) → 1280 (`lg`) → 1440 (`xl`), mobile-first. There is deliberately no `sm` step, so tablet layout changes live at `md:`.
+### Deleted (from frontend/)
+- `frontend/app/admin/` directory (all admin pages)
+- `frontend/components/admin/` directory (AdminShell, ui.tsx)
+- `frontend/lib/adminApi.ts`
+- `frontend/store/useAdminAuth.ts`
+- `frontend/middleware.ts`
 
-Utility classes live in `app/globals.css`: `.shell`, `.ui-label`, `.ui-meta`, `.text-hero`, `.text-section`, `.text-sub`, `.text-cardhead`, `.rounded-card`, `.rounded-btn`, `.rounded-tab`, `.marquee-track`, `.hide-scrollbar`, `.skeleton`.
-
----
-
-## Route map
-
-### Commerce
-| Route | Description |
-| --- | --- |
-| `/` | Homepage: hero, marquee, promo grid, collection tabs, editorial rows, category row, styles edit, brand guestlist, Navratri edit, SEO accordions |
-| `/[category]` | Category landing for `women`, `men`, `kids`, `home-living`, `luxe`, `gadgets-tech` |
-| `/[category]/[sub]` | 54 SEO subcategory landing pages (hero, featured grid, dark editorial band, brand chips, size guide copy) |
-| `/c/[category]` | Product listing: faceted filters, sort, load-more grid, related categories |
-| `/p/[slug]` | Product detail: gallery + zoom, colour/size pickers, quantity, pincode check, accordions, related carousel |
-| `/sale` | Discount bands, REFLECT10 promo band, banded filtering, deepest cuts |
-| `/brands` | Alphabet + category filterable directory |
-| `/brands/[slug]` | Brand page: hero, best sellers, palette, categories |
-
-### Storefront
-`/cart` · `/wishlist` · `/checkout` · `/order-success` · `/account` · `/search?q=`
-
-### Editorial
-`/hidden-gems` · `/global-store` · `/revolve` · `/fit-zone` · `/navratri-edit` · `/style-files` · `/sustainability`
-
-### Company
-`/about-us` · `/careers` · `/press` · `/shipping-returns` · `/help-center` · `/terms` · `/privacy` · `/responsible-disclosure` · `/sell-on-reflect` · `/sitemap`
-
-### Technical
-`/sitemap.xml` (394 URLs) · `/robots.txt` · custom 404
-
----
-
-## Catalogue
-
-`data/product-seeds.ts` holds compact `[name, brand, price]` rows keyed by PLP slug. `lib/catalog.ts` expands them deterministically into **227 products** across **54 subcategories**, assigning:
-
-- unique ids, slugs, MRP uplift and discount percentage
-- colourways from a fixed palette
-- 3 images each, drawn from a category-appropriate pool
-- sizes (apparel / mens / numeric / one-size sets)
-- ratings, review counts, occasions, fit and material
-- descriptions and detail lines per category
-
-`data/images.ts` curates **275 Unsplash photo ids** across themed pools (`womenModel`, `menModel`, `indian`, `footwear`, `bags`, `jewellery`, `flatlay`, `beauty`, `tech`, …). Every id was verified to return HTTP 200; `unsplash(id, w, h)` builds sized URLs so only the crop actually needed is fetched.
-
-All 30 brands in `data/brands.ts` are backed by at least one product, and every brand name used in the seed table matches the registry exactly, so PLP facets, search, `/brands` and brand detail pages all agree.
-
----
-
-## Client state
-
-| Store | Persistence | Contents |
-| --- | --- | --- |
-| `store/useCart.ts` | `reflect-cart` | lines, quantities, coupon (`REFLECT10`, `MONO15`), totals |
-| `store/useWishlist.ts` | `reflect-wishlist` | saved product slugs |
-| `store/useAuth.ts` | `reflect-auth` | mock user, addresses, placed orders, last order |
-| `store/useToast.ts` | — | transient toast queue |
-
-Totals logic: free shipping above **₹1499**, otherwise **₹99**. Coupons apply to the subtotal after discounts; shipping is recalculated against the post-coupon amount.
-
-Checkout is a three-step flow — address (validated, saved to the auth store), payment (UPI / card / COD, card fields intentionally disabled), review — that places an order and routes to `/order-success`. No payment is ever processed.
-
----
-
-## Component map
-
-```
-components/
-├── ui/          Button, Rating, Price, Marquee, SectionHeading + FadeIn, Accordion,
-│                Breadcrumbs, Drawer, Toaster, Skeleton, FilterTabs, CategoryCard,
-│                PromoCard, DarkSection, SocialIcon, QuantityStepper
-├── layout/      Navbar, MegaMenu, MobileNav, SearchOverlay, Footer, NewsletterForm, Logo
-├── home/        Hero, PromoGrid, CollectionTabs, CategoryRow, Edits (StyleTiles,
-│                BrandGuestlist, NavratriEdit), SeoBlocks
-├── product/     ProductCard, ProductGrid, ProductCarousel, ProductGallery,
-│                ProductDetail, SortSelect + useSort, ProductFilters, PlpView
-├── category/    CategoryLanding (shared by all 6 category routes)
-├── curated/     CuratedLanding (shared by all 7 editorial routes)
-├── brands/      BrandDirectory
-├── cart/        CartLineItem, CouponBox, OrderSummary + useCartTotals
-├── order/       OrderSuccess
-├── info/        InfoPageView
-└── common/      PageHero, SitemapIndex
-```
-
----
-
-## Accessibility and SEO
-
-- Semantic landmarks, one `h1` per page, labelled form controls, `aria-pressed` / `aria-selected` / `role="status"` on interactive state
-- Visible focus rings, keyboard-operable drawers and menus, 44px minimum touch targets
-- Per-route `generateMetadata` with unique titles, descriptions, canonicals and OpenGraph images
-- `generateStaticParams` everywhere; `dynamicParams = false` so unknown slugs hit the real 404
-- JSON-LD-free by design; `sitemap.xml` and `robots.txt` generated from the same data as the routes
-
----
-
-## Notes
-
-- Images load from `images.unsplash.com`; `next.config.js` allows that host only
-- `lucide-react@1.52.0` no longer ships brand glyphs, so social marks are inline SVG in `components/ui/SocialIcon.tsx`
-- All copy, prices, reviews and policies are fabricated for demonstration
+### Modified
+- `frontend/lib/services.ts` — removed `adminService` object and `adminLogin`/`adminLogout` from `authService`
+- `frontend/app/login/page.tsx` — removed "Sign in to the admin portal" link
+- `frontend/components/layout/Navbar.tsx` — removed admin auth import, admin icon link, ShieldCheck import
+- `package.json` — added `admin` workspace, new `dev`, `dev:admin`, `build` scripts
+- `backend/.env` — added `ADMIN_URL=http://localhost:3001`
+- `backend/.env.example` — added `ADMIN_URL=http://localhost:3001`
+- `backend/src/app.js` — added dotenv config loading from `backend/.env`
+- `backend/src/server.js` — already had dotenv path fix

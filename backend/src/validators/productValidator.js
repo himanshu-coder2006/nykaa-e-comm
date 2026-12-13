@@ -1,0 +1,43 @@
+const Joi = require('joi');
+
+exports.productSchema = Joi.object({
+  name: Joi.string().min(2).max(200).required(),
+  brand: Joi.string().required(),
+  category: Joi.string().required(),
+  subcategory: Joi.string().allow('', null),
+  plp: Joi.string().required(),
+  price: Joi.number().min(0).required(),
+  mrp: Joi.number().min(0).required(),
+  discount: Joi.number().min(0).max(100),
+  sizes: Joi.array().items(Joi.string()),
+  colors: Joi.array().items(Joi.object({ name: Joi.string().required(), hex: Joi.string().required() })),
+  images: Joi.array().items(Joi.string()),
+  description: Joi.string().allow('', null),
+  details: Joi.array().items(Joi.string()),
+  rating: Joi.number().min(0).max(5),
+  reviews: Joi.number().min(0),
+  tags: Joi.array().items(Joi.string()),
+  occasion: Joi.array().items(Joi.string()),
+  fit: Joi.string().allow('', null),
+  material: Joi.string().allow('', null),
+  isFeatured: Joi.boolean(),
+  isActive: Joi.boolean(),
+  stock: Joi.number().min(0),
+  // REFLECT extensions (variants, price tiers, tax, SEO, logistics)
+  sku: Joi.string().allow('', null),
+  gstRate: Joi.number().min(0).max(28),
+  hsnCode: Joi.string().allow('', null),
+  taxable: Joi.boolean(),
+  weightGrams: Joi.number().min(0).allow(null),
+  dimensions: Joi.object({ length: Joi.number().min(0), width: Joi.number().min(0), height: Joi.number().min(0) }),
+  variants: Joi.array().items(Joi.object({
+    label: Joi.string().allow('', null), size: Joi.string().allow('', null),
+    gsm: Joi.number().min(0).allow(null), ply: Joi.number().min(0).allow(null),
+    sku: Joi.string().allow('', null), price: Joi.number().min(0), mrp: Joi.number().min(0),
+    stock: Joi.number().min(0), isActive: Joi.boolean(),
+  }).unknown(true)),
+  priceTiers: Joi.array().items(Joi.object({
+    minQty: Joi.number().min(1).required(), maxQty: Joi.number().min(1).allow(null), price: Joi.number().min(0).required(),
+  }).unknown(true)),
+  seo: Joi.object({ title: Joi.string().allow('', null), description: Joi.string().allow('', null), keywords: Joi.array().items(Joi.string()), metaRobots: Joi.string().allow('', null) }),
+}).unknown(true);

@@ -1,13 +1,36 @@
+# Dependencies
 node_modules
+.pnp
+.pnp.js
+
+# Build outputs
 .next
 out
 build
-.DS_Store
-*.pem
-npm-debug.log*
+dist
+/admin/dev-build
+
+# Environment
 .env
 .env.*
 !.env.example
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode
+.idea
+
+# Uploads
+uploads
+
+# Misc
+*.tsbuildinfo
 .vercel
 next-env.d.ts
-tsconfig.tsbuildinfo
