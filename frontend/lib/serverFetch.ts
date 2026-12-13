@@ -5,7 +5,7 @@
  * Tries the live API first; falls back to local mock data if the backend
  * is unreachable (e.g. during `next build` without the backend running).
  */
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
+const API_BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, '');
 
 // Map backend MongoDB _id → frontend id so existing UI keeps working
 function mapProduct(p: any): any {
@@ -18,6 +18,7 @@ function mapProduct(p: any): any {
 }
 
 async function apiFetch<T = any>(path: string, init?: RequestInit): Promise<T> {
+  if (!API_BASE) throw new Error('NEXT_PUBLIC_API_URL is not configured');
   const url = `${API_BASE}${path.startsWith('/') ? path : '/' + path}`;
   const res = await fetch(url, {
     cache: 'no-store',

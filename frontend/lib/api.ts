@@ -1,10 +1,4 @@
-const API_BASE = (() => {
-  const value = process.env.NEXT_PUBLIC_API_URL;
-  if (!value) {
-    throw new Error('NEXT_PUBLIC_API_URL is not set');
-  }
-  return value;
-})();
+const API_BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, '');
 
 export class ApiError extends Error {
   constructor(message: string, public readonly status: number, public readonly payload: unknown) {
@@ -14,7 +8,12 @@ export class ApiError extends Error {
 }
 
 export async function apiFetch<T = any>(path: string, options: RequestInit = {}): Promise<T> {
-  const url = path.startsWith('http') ? path : `${API_BASE}${path.startsWith('/') ? path : '/' + path}`;
+  const url = path.startsWith('http')
+    ? path
+    : API_BASE
+      ? `${API_BASE}${path.startsWith('/') ? path : '/' + path}`
+      : null;
+  if (!url) throw new ApiError('NEXT_PUBLIC_API_URL is not configured', 0, null);
   const res = await fetch(url, {
     credentials: 'include',
     ...options,
